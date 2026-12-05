@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>JARVIS PRO AI</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #171717;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            height: 65px;
+            background: #202020;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+            border-bottom: 1px solid #333;
+        }
+
+        .logo {
+            color: #00d9ff;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .status {
+            color: #35d879;
+            font-size: 13px;
+        }
+
+        #chat {
+            height: calc(100dvh - 145px);
+            overflow-y: auto;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            padding: 13px 16px;
+            border-radius: 16px;
+            max-width: 85%;
+            line-height: 1.6;
+            font-size: 16px;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .user {
+            background: #343434;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot {
+            background: #252525;
+            align-self: flex-start;
+            border: 1px solid #3b3b3b;
+            border-bottom-left-radius: 4px;
+        }
+
+        .input-area {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            gap: 9px;
+            padding: 12px;
+            background: #202020;
+            border-top: 1px solid #333;
+        }
+
+        #message {
+            flex: 1;
+            min-width: 0;
+            padding: 14px 17px;
+            border: 1px solid #444;
+            border-radius: 25px;
+            outline: none;
+            background: #343434;
+            color: white;
+            font-size: 16px;
+        }
+
+        #sendBtn {
+            padding: 0 20px;
+            border: none;
+            border-radius: 25px;
+            background: #00bceB;
+            color: #00101c;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        #sendBtn:disabled {
+            opacity: 0.5;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <header>
+
+        <div class="logo">
+            🤖 JARVIS PRO
+        </div>
+
+        <div class="status">
+            ● AI Assistant
+        </div>
+
+    </header>
+
+
+    <main id="chat">
+
+        <div class="message bot">
+            Hello Boss! I am JARVIS PRO.
+
+            How can I help you today?
+        </div>
+
+    </main>
+
+
+    <div class="input-area">
+
+        <input
+            type="text"
+            id="message"
+            placeholder="Message JARVIS..."
+            autocomplete="off"
+        >
+
+        <button id="sendBtn" onclick="sendMessage()">
+            Send
+        </button>
+
+    </div>
+
+
+    <script>
+
+        // Render Server-এর Chat API
+        const API_URL =
+        "https://jarvis-ai-server-3.onrender.com/chat";
+
+
+        // প্রতিটি Browser Session-এর আলাদা পরিচয়
+        const sessionId =
+        "website-" + Math.random().toString(36).slice(2);
+
+
+        // HTML-এর Chat এবং Input খুঁজে নেওয়া
+        const chat = document.getElementById("chat");
+
+        const input = document.getElementById("message");
+
+        const sendBtn = document.getElementById("sendBtn");
+
+
+        // Chat-এ Message দেখানোর Function
+        function addMessage(text, type) {
+
+            const message = document.createElement("div");
+
+            message.className = "message " + type;
+
+            message.textContent = text;
+
+            chat.appendChild(message);
+
+            chat.scrollTop = chat.scrollHeight;
+
+            return message;
+        }
+
+
+        // JARVIS AI-তে Message পাঠানোর Function
+        async function sendMessage() {
+
+            const text = input.value.trim();
+
+            if (text === "") {
+                return;
+            }
+
+            // User-এর Message দেখানো
+            addMessage(text, "user");
+
+            input.value = "";
+
+            sendBtn.disabled = true;
+
+
+            // AI Thinking দেখানো
+            const loading = addMessage(
+                "JARVIS is thinking...",
+                "bot"
+            );
+
+
+            try {
+
+                // Render Server-এ Request পাঠানো
+                const response = await fetch(API_URL, {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        message: text,
+
+                        session_id: sessionId
+
+                    })
+
+                });
+
+
+                // Server-এর উত্তর পড়া
+                const data = await response.json();
+
+
+                // AI-এর উত্তর দেখানো
+                if (response.ok && data.answer) {
+
+                    loading.textContent = data.answer;
+
+                } else {
+
+                    loading.textContent =
+                    data.error || "JARVIS Server Error";
+
+                }
+
+
+            } catch (error) {
+
+                loading.textContent =
+                "JARVIS Connection Failed. Please try again.";
+
+                console.error(error);
+
+            }
+
+
+            sendBtn.disabled = false;
+
+            input.focus();
+
+            chat.scrollTop = chat.scrollHeight;
+
+        }
+
+
+        // Enter চাপলে Message পাঠানো
+        input.addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter") {
+
+                sendMessage();
+
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>
